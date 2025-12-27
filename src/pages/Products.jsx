@@ -1,47 +1,73 @@
-import Card from "../components/Card"
-import { useState, useEffect } from "react"
-import { useDarkmode } from "../stores/darkmodeStore"
-import api from "../utils/axios"
-import { useTranslation } from "react-i18next"
-import LanguageSelector from "../components/LanguageSelector"
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import api from "../utils/axios";
+import Card from "../components/Card";
+import Headers from "../components/Headers";
+import Fotters from "../components/Fotters";
+import { useDarkmode } from "../stores/DarkModeStore";
 
-const Products = () => {
-    const {t} = useTranslation()
-    const { isDarkmodeActive, toggleDarkmode } = useDarkmode()
-    const [searchterm, setSearchterm] = useState("")
-    const [products, setProducts] = useState([])
+const Blogs = () => {
+  const [blogs, setBlogs] = useState([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const {isDarkmodeActive} = useDarkmode()
 
-    const getProducts = async () => {
-        try {
-            const { data, statusText } = await api.get(searchterm.length >= 3 ? `https://ilkinibadov.com/api/v1/search?searchterm=${searchterm}` : "https://ilkinibadov.com/api/v1/products")
-            console.log(data)
-            if (statusText === "OK") {
-                setProducts(searchterm.length >= 3 ? data.content : data.products)
-            }
-        } catch (error) {
-            console.error(error)
-        }
+  const [searchParams] = useSearchParams(); 
+  const category = searchParams.get("category") || "";
+  const search = searchParams.get("search") || "";
+
+  const getBlogs = async () => {
+    try {
+      let url = `?page=${page}`;
+      if (category) url += `&category=${category}`;
+      if (search.length >= 3) url += `&search=${search}`;
+
+     const { data } = await api.get(`${url}`);
+
+      if (Array.isArray(data.blogs)) {
+        setBlogs(prev =>
+          page === 1 ? data.blogs : [...prev, ...data.blogs]
+        );
+        setHasMore(page < data.totalPages); 
+      }
+    } catch (err) {
+      console.error(err);
     }
+  };
 
-    useEffect(() => {
-        getProducts()
-    }, [searchterm])
+  useEffect(() => {
+    setBlogs([]);
+    setPage(1);
+  }, [category, search]);
 
-    return (
-        <div className={`${isDarkmodeActive ? "bg-slate-900 text-white" : "bg-white text-black"} transition-all duration-100`}>
-            <h1 className="m-5 text-2xl">{t("login_title")}</h1>
-            <div className="w-full flex justify-center py-5">
-                <input className={`border border-zinc-300 p-3 min-w-[300px]`} placeholder="Search for any product.." type="text" value={searchterm} onChange={(e) => {
-                    setSearchterm(e.target.value)
-                }} />
-                <button onClick={toggleDarkmode} className="bg-red-600 text-white px-2 hover:cursor-pointer hover:bg-red-700">{isDarkmodeActive ? "Disable" : "Enable"} Darkmode</button>
-                <LanguageSelector/>
-            </div>
-            <div className="w-full min-h-screen h-fit grid grid-cols-4 gap-5 p-5">
-                {products.map(product => <Card key={product._id} product={product} />)}
-            </div>
+  useEffect(() => {
+    getBlogs();
+  }, [page, category, search]);
+
+  return (
+    <div className={isDarkmodeActive ? "bg-white text-black" : "bg-slate-900 text-white"}>
+      <Headers />
+      <div className="grid grid-cols-4 gap-5 p-5">
+        {blogs.map((blog, index) => (
+          <div key={blog._id} className={index === 0 ? "col-span-4" : ""}>
+            <Card product={blog} />
+          </div>
+        ))}
+      </div>
+
+      {hasMore && (
+        <div className="flex justify-center my-10">
+          <button
+            onClick={() => setPage(prev => prev + 1)}
+            className="px-6 py-3 border text-[#696A75] rounded-lg"
+          >
+            View more
+          </button>
         </div>
-    )
-}
+      )}
+      <Fotters />
+    </div>
+  );
+};
 
-export default Products
+export default Blogs;

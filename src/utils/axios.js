@@ -4,7 +4,7 @@ import { useTokens } from "../stores/tokenStore.jsx";
 import { refreshTokens } from "./utils.js";
 
 const api = axios.create({
-    baseURL: 'https://ilkinibadov.com/api/v1',
+    baseURL: 'https://ilkinibadov.com/api/b/blogs',
     timeout: 10000,
     headers: {
         'Content-Type': 'application/json',
